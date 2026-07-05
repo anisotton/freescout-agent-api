@@ -47,4 +47,26 @@ class ConversationsController extends Controller
             return Format::conversation($c);
         }));
     }
+
+    public function show($id)
+    {
+        $conversation = Conversation::where('state', Conversation::STATE_PUBLISHED)->find($id);
+        if (!$conversation) {
+            return response()->json(['error' => 'Conversa não encontrada'], 404);
+        }
+
+        $threads = $conversation->threads()
+            ->whereIn('type', [\App\Thread::TYPE_CUSTOMER, \App\Thread::TYPE_MESSAGE, \App\Thread::TYPE_NOTE])
+            ->where('state', \App\Thread::STATE_PUBLISHED)
+            ->orderBy('created_at')
+            ->get()
+            ->map(function ($t) {
+                return Format::thread($t);
+            })->values()->toArray();
+
+        $data = Format::conversation($conversation);
+        $data['threads'] = $threads;
+
+        return response()->json(['data' => $data]);
+    }
 }

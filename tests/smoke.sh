@@ -59,5 +59,9 @@ check "lista conversas filtrada" 200 '"meta"'
 req GET "/api/agent/conversations?status=invalido"
 check "status inválido -> 422" 422
 
+### Task 4: conversation detail
+req GET /api/agent/conversations/999999
+check "conversa inexistente -> 404" 404 '"error"'
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL
