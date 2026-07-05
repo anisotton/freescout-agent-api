@@ -48,5 +48,16 @@ API_KEY="$SAVED_KEY"
 STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/agent/mailboxes"); BODY=""
 check "mailboxes sem chave -> 401" 401
 
+### Task 3: mailboxes + list conversations
+req GET /api/agent/mailboxes
+check "lista mailboxes" 200 '"suporte-dev@example.com"'
+MAILBOX_ID=$(json "['data'][0]['id']")
+
+req GET "/api/agent/conversations?mailbox_id=$MAILBOX_ID&status=active"
+check "lista conversas filtrada" 200 '"meta"'
+
+req GET "/api/agent/conversations?status=invalido"
+check "status inválido -> 422" 422
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL

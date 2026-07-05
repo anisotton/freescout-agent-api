@@ -8,5 +8,6 @@ Route::group([
 
     Route::group(['middleware' => \Modules\AgentApi\Http\Middleware\AgentApiAuth::class], function () {
         Route::get('/mailboxes', 'MailboxesController@index');
+        Route::get('/conversations', 'ConversationsController@index');
     });
 });
