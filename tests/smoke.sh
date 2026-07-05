@@ -74,5 +74,18 @@ check "detalhe traz thread" 200 'do smoke test'
 req POST /api/agent/conversations '{"mailbox_id": 999999, "subject": "x", "body": "x", "customer_email": "x@example.com"}'
 check "mailbox inexistente -> 422" 422
 
+### Task 6: reply + note
+req POST "/api/agent/conversations/$CONV_ID/reply" '{"body": "<p>Resposta do agente</p>"}'
+check "reply na conversa" 201 '"type":"message"'
+
+req POST "/api/agent/conversations/$CONV_ID/note" '{"body": "Nota interna do agente"}'
+check "nota interna" 201 '"type":"note"'
+
+req POST "/api/agent/conversations/$CONV_ID/reply" '{}'
+check "reply sem body -> 422" 422
+
+req GET "/api/agent/conversations/$CONV_ID"
+check "detalhe contém nota" 200 'Nota interna do agente'
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL

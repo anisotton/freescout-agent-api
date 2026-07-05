@@ -11,5 +11,7 @@ Route::group([
         Route::get('/conversations', 'ConversationsController@index');
         Route::get('/conversations/{id}', 'ConversationsController@show');
         Route::post('/conversations', 'ConversationsController@store');
+        Route::post('/conversations/{id}/reply', 'ConversationsController@reply');
+        Route::post('/conversations/{id}/note', 'ConversationsController@note');
     });
 });

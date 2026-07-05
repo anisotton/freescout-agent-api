@@ -130,4 +130,53 @@ class ConversationsController extends Controller
 
         return response()->json(['data' => Format::conversation($result['conversation'])], 201);
     }
+
+    public function reply(Request $request, $id)
+    {
+        return $this->addThread($request, $id, Thread::TYPE_MESSAGE);
+    }
+
+    public function note(Request $request, $id)
+    {
+        return $this->addThread($request, $id, Thread::TYPE_NOTE);
+    }
+
+    private function addThread(Request $request, $id, $type)
+    {
+        $this->validate($request, [
+            'body' => 'required|string',
+            'status' => 'nullable|in:active,pending,closed',
+            'cc' => 'nullable|array',
+            'bcc' => 'nullable|array',
+        ]);
+
+        $conversation = Conversation::where('state', Conversation::STATE_PUBLISHED)->find($id);
+        if (!$conversation) {
+            return response()->json(['error' => 'Conversa não encontrada'], 404);
+        }
+
+        $data = [
+            'type' => $type,
+            'body' => $request->input('body'),
+            'created_by_user_id' => (int) config('agentapi.user_id'),
+        ];
+        if ($type === Thread::TYPE_MESSAGE) {
+            if ($request->filled('status')) {
+                $data['status'] = Format::statusCode($request->input('status'));
+            }
+            if ($request->filled('cc')) {
+                $data['cc'] = $request->input('cc');
+            }
+            if ($request->filled('bcc')) {
+                $data['bcc'] = $request->input('bcc');
+            }
+        }
+
+        $thread = Thread::createExtended($data, $conversation, $conversation->customer);
+        if (!$thread) {
+            return response()->json(['error' => 'Falha ao criar thread'], 500);
+        }
+
+        return response()->json(['data' => Format::thread($thread)], 201);
+    }
 }
