@@ -100,5 +100,25 @@ check "desatribui conversa" 200 '"assignee_id":null'
 req PATCH "/api/agent/conversations/$CONV_ID" '{"status": "banana"}'
 check "status inválido no patch -> 422" 422
 
+### Task 8: customers
+req POST /api/agent/customers '{"email": "novo-cliente@example.com", "first_name": "Novo", "last_name": "Cliente"}'
+check "cria cliente" 201 '"novo-cliente@example.com"'
+CUSTOMER_ID=$(json "['data']['id']")
+
+req GET "/api/agent/customers?q=novo-cliente"
+check "busca cliente por email" 200 '"novo-cliente@example.com"'
+
+req PUT "/api/agent/customers/$CUSTOMER_ID" '{"company": "Isotton"}'
+check "atualiza cliente" 200 '"company":"Isotton"'
+
+req GET "/api/agent/customers/999999/conversations"
+check "cliente inexistente -> 404" 404
+
+req GET "/api/agent/customers/$CUSTOMER_ID/conversations"
+check "histórico do cliente" 200 '"meta"'
+
+req POST /api/agent/customers '{"email": "não-é-email"}'
+check "email inválido -> 422" 422
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL

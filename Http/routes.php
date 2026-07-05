@@ -14,5 +14,9 @@ Route::group([
         Route::post('/conversations/{id}/reply', 'ConversationsController@reply');
         Route::post('/conversations/{id}/note', 'ConversationsController@note');
         Route::patch('/conversations/{id}', 'ConversationsController@update');
+        Route::get('/customers', 'CustomersController@index');
+        Route::post('/customers', 'CustomersController@store');
+        Route::put('/customers/{id}', 'CustomersController@update');
+        Route::get('/customers/{id}/conversations', 'CustomersController@conversations');
     });
 });
