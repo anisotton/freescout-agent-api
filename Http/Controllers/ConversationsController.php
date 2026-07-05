@@ -3,12 +3,18 @@
 namespace Modules\AgentApi\Http\Controllers;
 
 use App\Conversation;
+use App\Customer;
+use App\Mailbox;
+use App\Thread;
+use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\AgentApi\Http\Format;
 
 class ConversationsController extends Controller
 {
+    use ValidatesRequests;
+
     public function index(Request $request)
     {
         $query = Conversation::where('state', Conversation::STATE_PUBLISHED);
@@ -68,5 +74,60 @@ class ConversationsController extends Controller
         $data['threads'] = $threads;
 
         return response()->json(['data' => $data]);
+    }
+
+    public function store(Request $request)
+    {
+        $this->validate($request, [
+            'mailbox_id' => 'required|integer',
+            'subject' => 'required|string|max:998',
+            'body' => 'required|string',
+            'customer_email' => 'required|email',
+            'customer_name' => 'nullable|string',
+            'assignee_id' => 'nullable|integer',
+            'status' => 'nullable|in:active,pending,closed',
+        ]);
+
+        if (!Mailbox::find($request->input('mailbox_id'))) {
+            return response()->json(['error' => 'mailbox_id inexistente'], 422);
+        }
+
+        $customer_data = [];
+        if ($request->filled('customer_name')) {
+            $parts = explode(' ', trim($request->input('customer_name')), 2);
+            $customer_data['first_name'] = $parts[0];
+            if (!empty($parts[1])) {
+                $customer_data['last_name'] = $parts[1];
+            }
+        }
+        $customer = Customer::create($request->input('customer_email'), $customer_data);
+        if (!$customer) {
+            return response()->json(['error' => 'customer_email inválido'], 422);
+        }
+
+        $data = [
+            'type' => Conversation::TYPE_EMAIL,
+            'subject' => $request->input('subject'),
+            'mailbox_id' => (int) $request->input('mailbox_id'),
+            'source_type' => Conversation::SOURCE_TYPE_API,
+            'user_id' => $request->input('assignee_id'),
+        ];
+        if ($request->filled('status')) {
+            $data['status'] = Format::statusCode($request->input('status'));
+        }
+
+        $threads = [[
+            'type' => Thread::TYPE_MESSAGE,
+            'body' => $request->input('body'),
+            'created_by_user_id' => (int) config('agentapi.user_id'),
+            'user_id' => $request->input('assignee_id'),
+        ]];
+
+        $result = Conversation::create($data, $threads, $customer);
+        if (!$result) {
+            return response()->json(['error' => 'Falha ao criar conversa'], 500);
+        }
+
+        return response()->json(['data' => Format::conversation($result['conversation'])], 201);
     }
 }

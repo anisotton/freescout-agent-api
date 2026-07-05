@@ -10,5 +10,6 @@ Route::group([
         Route::get('/mailboxes', 'MailboxesController@index');
         Route::get('/conversations', 'ConversationsController@index');
         Route::get('/conversations/{id}', 'ConversationsController@show');
+        Route::post('/conversations', 'ConversationsController@store');
     });
 });

@@ -63,5 +63,16 @@ check "status inválido -> 422" 422
 req GET /api/agent/conversations/999999
 check "conversa inexistente -> 404" 404 '"error"'
 
+### Task 5: create conversation
+req POST /api/agent/conversations '{"mailbox_id": '"$MAILBOX_ID"', "subject": "Teste smoke", "body": "<p>Olá do smoke test</p>", "customer_email": "cliente-smoke@example.com", "customer_name": "Cliente Smoke"}'
+check "cria conversa" 201 '"subject":"Teste smoke"'
+CONV_ID=$(json "['data']['id']")
+
+req GET "/api/agent/conversations/$CONV_ID"
+check "detalhe traz thread" 200 'do smoke test'
+
+req POST /api/agent/conversations '{"mailbox_id": 999999, "subject": "x", "body": "x", "customer_email": "x@example.com"}'
+check "mailbox inexistente -> 422" 422
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL
