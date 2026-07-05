@@ -1,0 +1,17 @@
+{
+    "name": "AgentApi",
+    "alias": "agentapi",
+    "description": "REST API for AI agents (Paperclip) to access FreeScout",
+    "version": "1.0.0",
+    "detailsUrl": "https://github.com/anisotton/freescout-agent-api",
+    "author": "Isotton Corp",
+    "authorUrl": "https://isotton.com.br",
+    "requiredAppVersion": "1.8.0",
+    "license": "MIT",
+    "active": 0,
+    "order": 0,
+    "providers": ["Modules\\AgentApi\\Providers\\AgentApiServiceProvider"],
+    "aliases": {},
+    "files": ["start.php"],
+    "requires": []
+}

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Smoke tests da AgentApi. Uso: BASE_URL=http://localhost:8035 API_KEY=dev-key-123 tests/smoke.sh
+set -uo pipefail
+
+BASE_URL="${BASE_URL:-http://localhost:8035}"
+API_KEY="${API_KEY:-dev-key-123}"
+FAIL=0
+BODY=""
+STATUS=""
+
+# req METHOD PATH [JSON_BODY]
+req() {
+  local method="$1" path="$2" body="${3:-}"
+  local args=(-s -w '\n%{http_code}' -X "$method" "$BASE_URL$path" -H "X-Agent-Api-Key: $API_KEY" -H 'Content-Type: application/json')
+  [ -n "$body" ] && args+=(-d "$body")
+  local out; out=$(curl "${args[@]}")
+  STATUS=$(echo "$out" | tail -1)
+  BODY=$(echo "$out" | sed '$d')
+}
+
+# check DESCRIPTION EXPECTED_STATUS [GREP_PATTERN]
+check() {
+  local desc="$1" expected="$2" pattern="${3:-}"
+  if [ "$STATUS" != "$expected" ]; then
+    echo "FAIL: $desc — esperado status $expected, veio $STATUS. Body: $(echo "$BODY" | head -c 300)"
+    FAIL=1
+  elif [ -n "$pattern" ] && ! echo "$BODY" | grep -q "$pattern"; then
+    echo "FAIL: $desc — status ok mas body não contém '$pattern'. Body: $(echo "$BODY" | head -c 300)"
+    FAIL=1
+  else
+    echo "ok: $desc"
+  fi
+}
+
+json() { echo "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d$1)" 2>/dev/null; }
+
+### Task 1: ping
+req GET /api/agent/ping
+check "ping responde" 200 '"module":"agentapi"'
+
+[ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
+exit $FAIL

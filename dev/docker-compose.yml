@@ -1,0 +1,35 @@
+services:
+  freescout:
+    image: nfrastack/freescout:latest
+    ports:
+      - "8035:80"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_HOST: mariadb
+      DB_NAME: freescout
+      DB_USER: freescout
+      DB_PASS: freescout
+      APP_URL: http://localhost:8035
+      ADMIN_EMAIL: dev@example.com
+      ADMIN_PASS: devpassword123
+      AGENT_API_KEY: dev-key-123
+      AGENT_API_USER_ID: "1"
+    volumes:
+      - freescout-data:/data
+      - ..:/data/Modules/AgentApi
+  mariadb:
+    image: mariadb
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: freescout
+      MARIADB_USER: freescout
+      MARIADB_PASSWORD: freescout
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 10s
+      retries: 15
+volumes:
+  freescout-data:
