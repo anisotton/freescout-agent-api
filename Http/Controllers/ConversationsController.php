@@ -4,8 +4,11 @@ namespace Modules\AgentApi\Http\Controllers;
 
 use App\Conversation;
 use App\Customer;
+use App\Events\ConversationStatusChanged;
+use App\Events\ConversationUserChanged;
 use App\Mailbox;
 use App\Thread;
+use App\User;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -129,6 +132,41 @@ class ConversationsController extends Controller
         }
 
         return response()->json(['data' => Format::conversation($result['conversation'])], 201);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $this->validate($request, [
+            'status' => 'nullable|in:active,pending,closed,spam',
+            'assignee_id' => 'nullable|integer',
+        ]);
+
+        $conversation = Conversation::where('state', Conversation::STATE_PUBLISHED)->find($id);
+        if (!$conversation) {
+            return response()->json(['error' => 'Conversa não encontrada'], 404);
+        }
+
+        $api_user = User::find((int) config('agentapi.user_id'));
+
+        if ($request->filled('status')) {
+            $conversation->setStatus(Format::statusCode($request->input('status')), $api_user);
+            $conversation->save();
+            event(new ConversationStatusChanged($conversation));
+        }
+
+        if ($request->exists('assignee_id')) {
+            $assignee_id = $request->input('assignee_id');
+            if ($assignee_id !== null && !User::find((int) $assignee_id)) {
+                return response()->json(['error' => 'assignee_id inexistente'], 422);
+            }
+            $conversation->setUser($assignee_id === null ? -1 : (int) $assignee_id);
+            $conversation->save();
+            if ($api_user) {
+                event(new ConversationUserChanged($conversation, $api_user));
+            }
+        }
+
+        return response()->json(['data' => Format::conversation($conversation->fresh())]);
     }
 
     public function reply(Request $request, $id)

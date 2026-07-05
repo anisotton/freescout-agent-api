@@ -13,5 +13,6 @@ Route::group([
         Route::post('/conversations', 'ConversationsController@store');
         Route::post('/conversations/{id}/reply', 'ConversationsController@reply');
         Route::post('/conversations/{id}/note', 'ConversationsController@note');
+        Route::patch('/conversations/{id}', 'ConversationsController@update');
     });
 });

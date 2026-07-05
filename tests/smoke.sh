@@ -87,5 +87,18 @@ check "reply sem body -> 422" 422
 req GET "/api/agent/conversations/$CONV_ID"
 check "detalhe contém nota" 200 'Nota interna do agente'
 
+### Task 7: patch status/assignee
+req PATCH "/api/agent/conversations/$CONV_ID" '{"status": "closed"}'
+check "fecha conversa" 200 '"status":"closed"'
+
+req PATCH "/api/agent/conversations/$CONV_ID" '{"assignee_id": 1}'
+check "atribui conversa" 200 '"assignee_id":1'
+
+req PATCH "/api/agent/conversations/$CONV_ID" '{"assignee_id": null}'
+check "desatribui conversa" 200 '"assignee_id":null'
+
+req PATCH "/api/agent/conversations/$CONV_ID" '{"status": "banana"}'
+check "status inválido no patch -> 422" 422
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL
