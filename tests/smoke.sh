@@ -38,5 +38,15 @@ json() { echo "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); pri
 req GET /api/agent/ping
 check "ping responde" 200 '"module":"agentapi"'
 
+### Task 2: auth
+req GET /api/agent/mailboxes
+check "mailboxes com chave correta" 200
+SAVED_KEY="$API_KEY"; API_KEY="chave-errada"
+req GET /api/agent/mailboxes
+check "mailboxes com chave errada -> 401" 401
+API_KEY="$SAVED_KEY"
+STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/agent/mailboxes"); BODY=""
+check "mailboxes sem chave -> 401" 401
+
 [ "$FAIL" = 0 ] && echo "SMOKE OK" || echo "SMOKE FALHOU"
 exit $FAIL

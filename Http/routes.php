@@ -5,4 +5,8 @@ Route::group([
     'namespace' => 'Modules\AgentApi\Http\Controllers',
 ], function () {
     Route::get('/ping', 'PingController@ping');
+
+    Route::group(['middleware' => \Modules\AgentApi\Http\Middleware\AgentApiAuth::class], function () {
+        Route::get('/mailboxes', 'MailboxesController@index');
+    });
 });
